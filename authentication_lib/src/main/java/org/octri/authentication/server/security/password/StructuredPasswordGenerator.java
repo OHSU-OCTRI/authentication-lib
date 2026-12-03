@@ -1,9 +1,10 @@
 package org.octri.authentication.server.security.password;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 import org.springframework.util.Assert;
 
@@ -94,14 +95,31 @@ public class StructuredPasswordGenerator {
 
 	private String specialChars = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
+	private final RandomGenerator random;
+
 	/**
-	 * Construct a new Generator using the provided dictionary.
+	 * Construct a new Generator using the provided dictionary and a {@link SecureRandom} to select digits and special
+	 * characters.
 	 *
 	 * @param dictionary
 	 *            - dictionary used to retrieve random words.
 	 */
 	public StructuredPasswordGenerator(RandomDictionary dictionary) {
+		this(dictionary, new SecureRandom());
+	}
+
+	/**
+	 * Construct a new Generator using the provided dictionary and random number generator.
+	 *
+	 * @param dictionary
+	 *            - dictionary used to retrieve random words.
+	 * @param random
+	 *            - random number generator used to select digits and special characters.
+	 */
+	public StructuredPasswordGenerator(RandomDictionary dictionary, RandomGenerator random) {
+		Assert.notNull(random, "Random generator must not be null");
 		this.dictionary = dictionary;
+		this.random = random;
 	}
 
 	/**
@@ -143,7 +161,7 @@ public class StructuredPasswordGenerator {
 	 * @return a random digit (0 - 9)
 	 */
 	private Integer randomDigit() {
-		return ThreadLocalRandom.current().nextInt(0, 10);
+		return random.nextInt(0, 10);
 	}
 
 	/**
@@ -151,7 +169,7 @@ public class StructuredPasswordGenerator {
 	 */
 	private Character randomSymbol() {
 		String syms = specialChars;
-		int index = ThreadLocalRandom.current().nextInt(0, syms.length());
+		int index = random.nextInt(0, syms.length());
 		return syms.charAt(index);
 	}
 

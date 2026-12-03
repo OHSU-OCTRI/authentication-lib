@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Use `SecureRandom` to generate random passwords (AUTHLIB-183)
+
 ### Removed
 
 - Never log password hashes (AUTHLIB-183)
