@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- Never log password hashes (AUTHLIB-183)
+
 ## [5.0.0] - 2026-11-03
 
 ### Changed
