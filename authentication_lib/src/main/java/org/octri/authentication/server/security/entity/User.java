@@ -515,7 +515,7 @@ public class User extends AbstractEntity implements Labelled {
 
 	@Override
 	public String toString() {
-		return "User [id=" + id + ", username=" + username + ", password=" + password + ", enabled=" + enabled
+		return "User [id=" + id + ", username=" + username + ", enabled=" + enabled
 				+ ", accountLocked=" + accountLocked + ", firstName=" + firstName + ", lastName=" + lastName
 				+ ", institution=" + institution + ", email=" + email + ", consecutiveLoginFailures="
 				+ consecutiveLoginFailures + ", accountExpirationDate=" + accountExpirationDate

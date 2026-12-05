@@ -1,10 +1,11 @@
 package org.octri.authentication.server.security.password;
 
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ThreadLocalRandom;
+import java.util.random.RandomGenerator;
 
 import org.springframework.util.Assert;
 
@@ -19,16 +20,31 @@ public class RandomDictionary {
 	private Map<Integer, List<String>> wordsBySize;
 	// Attempts to find a word by a random size in the given range.
 	private Integer maxAttempts = 10;
+	private final RandomGenerator random;
 
 	/**
-	 * Create a new dictionary from the given wordlist.
+	 * Create a new dictionary from the given wordlist, using a {@link SecureRandom} to select words.
 	 *
 	 * @param wordList
 	 *            list of words to include in the dictionary
 	 */
 	public RandomDictionary(List<String> wordList) {
+		this(wordList, new SecureRandom());
+	}
+
+	/**
+	 * Create a new dictionary from the given wordlist, using the provided random number generator to select words.
+	 *
+	 * @param wordList
+	 *            list of words to include in the dictionary
+	 * @param random
+	 *            random number generator used to select words
+	 */
+	public RandomDictionary(List<String> wordList, RandomGenerator random) {
 		Assert.notNull(wordList, "Wordlist must not be null");
+		Assert.notNull(random, "Random generator must not be null");
 		Assert.isTrue(!wordList.isEmpty(), "Word list must contain words");
+		this.random = random;
 		this.initialize(wordList);
 	}
 
@@ -44,16 +60,16 @@ public class RandomDictionary {
 	public String getRandom(int minSize, int maxSize) {
 
 		// Try a given number of times to find a word using a random size in the provided range.
-		int wordSize = ThreadLocalRandom.current().nextInt(minSize, maxSize + 1);
+		int wordSize = random.nextInt(minSize, maxSize + 1);
 		int attempt = 0;
 		while (!wordsBySize.containsKey(wordSize) && attempt < maxAttempts) {
 			attempt += 1;
-			wordSize = ThreadLocalRandom.current().nextInt(minSize, maxSize + 1);
+			wordSize = random.nextInt(minSize, maxSize + 1);
 		}
 
 		if (wordsBySize.containsKey(wordSize)) {
 			List<String> words = wordsBySize.get(wordSize);
-			int randIndex = ThreadLocalRandom.current().nextInt(0, words.size());
+			int randIndex = random.nextInt(0, words.size());
 			return words.get(randIndex);
 		} else {
 			throw new RuntimeException("Words were not found in the given range (" + minSize + " to " + maxSize

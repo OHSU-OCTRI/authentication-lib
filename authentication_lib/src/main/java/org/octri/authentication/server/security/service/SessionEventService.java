@@ -61,8 +61,8 @@ public class SessionEventService {
 	 *            If this is an impersonation event, pass the user being impersonated
 	 */
 	public void logEvent(final EventType event, final String sessionId, final User asUser) {
-		log.debug("Logging " + event.toString() + " for session id " + sessionId + ".");
 		Assert.notNull(sessionId, "Must provide a session id");
+		log.debug("Logging " + event.toString() + " for session id " + sessionId.substring(0, 6) + "...");
 		final SecurityHelper helper = new SecurityHelper(SecurityContextHolder.getContext());
 
 		final Optional<SessionEvent> login = findLoginEvent(sessionId);
