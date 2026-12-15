@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-15
+
 ### Changed
 
 - Use `SecureRandom` to generate random passwords (AUTHLIB-183)
@@ -582,7 +584,8 @@ _DO NOT USE: This release contains a bug that prevents application startup in so
 - Hide navbar items based on roles (AUTHLIB-25)
 - Prevent creation of table-based users when table-based auth is disabled (AUTHLIB-36)
 
-[unreleased]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v5.0.0...HEAD
+[unreleased]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v5.0.1...HEAD
+[5.0.1]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v5.0.0...v5.0.1
 [5.0.0]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v4.4.0...v5.0.0
 [4.4.0]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v4.3.0...v4.4.0
 [4.3.0]: https://github.com/OHSU-OCTRI/authentication-lib/compare/v4.2.2...v4.3.0
