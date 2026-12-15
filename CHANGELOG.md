@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Never log password hashes (AUTHLIB-183)
 - Truncate session IDs before logging to mitigate session hijacking (AUTHLIB-183)
 
+### Dependencies
+
+- Upgrade messaging-lib dependency from 1.0.0 to 1.0.1 (CIS-3968)
+
 ## [5.0.0] - 2026-11-03
 
 ### Changed
