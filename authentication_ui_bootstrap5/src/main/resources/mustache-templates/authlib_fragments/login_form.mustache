@@ -8,6 +8,12 @@
     </div>
     {{/error}}
 
+    {{#sessionExpired}}
+    <div class="alert alert-warning">
+        Your session has expired. Please sign in again.
+    </div>
+    {{/sessionExpired}}
+
     {{#passwordChanged}}
     <div class="alert alert-success">
         Your password was successfully changed.

@@ -73,6 +73,8 @@ public class TemplateAdvice {
 		model.addAttribute("isLoggedIn", securityHelper.isLoggedIn());
 		model.addAttribute("username", securityHelper.username());
 		model.addAttribute("isAdminOrSuper", securityHelper.isAdminOrSuper());
+		model.addAttribute("canChangePassword",
+				authenticationProperties.getEnableTableBased() && securityHelper.isTableBasedUser());
 		model.addAttribute("emailRequired", authenticationProperties.getEmailRequired());
 		model.addAttribute("sessionTimeoutSeconds", sessionTimeoutSeconds());
 		model.addAttribute("enablePasswordVisibilityToggle",

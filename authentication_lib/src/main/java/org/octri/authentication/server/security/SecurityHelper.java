@@ -120,6 +120,16 @@ public class SecurityHelper {
 	}
 
 	/**
+	 * Checks if the logged-in user authenticates against the user table, and so can change their own password.
+	 *
+	 * @return true if the user is logged in as a table-based user
+	 */
+	public boolean isTableBasedUser() {
+		return isLoggedIn() && authentication.getPrincipal() instanceof AuthenticationUserDetails details
+				&& details.isTableBasedUser();
+	}
+
+	/**
 	 * Check if the user has at least one of the roles: ADMIN or SUPER.
 	 *
 	 * @return true if the user has the ADMIN or SUPER role

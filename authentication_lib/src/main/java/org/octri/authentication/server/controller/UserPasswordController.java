@@ -1,7 +1,6 @@
 package org.octri.authentication.server.controller;
 
 import java.time.Duration;
-import java.util.Date;
 import java.util.List;
 
 import org.apache.commons.lang3.tuple.ImmutablePair;
@@ -9,6 +8,7 @@ import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
 import org.ocpsoft.prettytime.PrettyTime;
 import org.octri.authentication.MethodSecurityExpressions;
+import org.octri.authentication.server.security.AuthenticationUserDetails;
 import org.octri.authentication.server.security.entity.PasswordResetToken;
 import org.octri.authentication.server.security.entity.User;
 import org.octri.authentication.server.security.exception.UserManagementException;
@@ -19,6 +19,7 @@ import org.octri.authentication.server.security.service.PasswordResetTokenServic
 import org.octri.authentication.server.security.service.UserService;
 import org.springframework.context.annotation.Scope;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.ModelMap;
 import org.springframework.util.Assert;
@@ -64,6 +65,20 @@ public class UserPasswordController {
 	public static final String UNKNOWN_EMAIL_MESSAGE = "The email address you entered cannot be found. "
 			+ "Please try a different address or contact your system administrator if you feel this is in error.";
 
+	/**
+	 * Message displayed when a logged-in user changes their password.
+	 */
+	public static final String PASSWORD_UPDATED_MESSAGE = "Your password was successfully changed. "
+			+ "Any other sessions you had open have been signed out.";
+
+	/**
+	 * Message displayed when a logged-in user who cannot change their password tries to do so.
+	 */
+	public static final String CANNOT_CHANGE_PASSWORD_MESSAGE = "The password for your account cannot be changed here. "
+			+ "If you feel this is in error, please contact your system administrator.";
+
+	private static final String UPDATE_PASSWORD_ROUTE = "/user/password/update";
+
 	private static final Log log = LogFactory.getLog(UserPasswordController.class);
 
 	private final UserService userService;
@@ -89,10 +104,10 @@ public class UserPasswordController {
 	 * @return change template
 	 */
 	@PreAuthorize(MethodSecurityExpressions.ANONYMOUS)
-	@GetMapping("user/password/change")
-	public String changePassword(ModelMap model, HttpServletRequest request) {
+	@GetMapping("user/password/expired")
+	public String changeExpiredPassword(ModelMap model, HttpServletRequest request) {
 		model.addAttribute("formTitle", Messages.TITLE_CHANGE_PASSWORD);
-		model.addAttribute("formRoute", "/user/password/change");
+		model.addAttribute("formRoute", "/user/password/expired");
 
 		final String username = (String) request.getSession().getAttribute("lastUsername");
 		Assert.notNull(username, Messages.COULD_NOT_FIND_USERNAME_IN_SESSION);
@@ -105,7 +120,7 @@ public class UserPasswordController {
 	}
 
 	/**
-	 * Persist changed password.
+	 * Persist password update for expired passwords.
 	 *
 	 * @param currentPassword
 	 *            The user's current password
@@ -122,8 +137,8 @@ public class UserPasswordController {
 	 * @return Redirects to /login
 	 */
 	@PreAuthorize(MethodSecurityExpressions.ANONYMOUS)
-	@PostMapping("user/password/change")
-	public String changePassword(@ModelAttribute("currentPassword") String currentPassword,
+	@PostMapping("user/password/expired")
+	public String changeExpiredPassword(@ModelAttribute("currentPassword") String currentPassword,
 			@ModelAttribute("newPassword") String newPassword,
 			@ModelAttribute("confirmPassword") String confirmPassword, RedirectAttributes redirectAttributes,
 			HttpServletRequest request, ModelMap model) {
@@ -135,7 +150,7 @@ public class UserPasswordController {
 
 		model.addAttribute("user", user);
 		model.addAttribute("formTitle", Messages.TITLE_CHANGE_PASSWORD);
-		model.addAttribute("formRoute", "/user/password/change");
+		model.addAttribute("formRoute", "/user/password/expired");
 
 		try {
 			ImmutablePair<User, List<String>> result = userService.changePassword(user, currentPassword, newPassword,
@@ -146,10 +161,7 @@ public class UserPasswordController {
 				model.clear();
 				return "redirect:/login";
 			} else {
-				model.addAttribute("errorMessages", result.right);
-				model.addAttribute("currentPasswordIncorrect",
-						result.right.contains(Messages.CURRENT_PASSWORD_INCORRECT));
-				model.addAttribute("passwordValidationError", true);
+				addPasswordValidationErrors(model, result.right);
 				return "user/password/form";
 			}
 		} catch (UserManagementException ex) {
@@ -161,6 +173,113 @@ public class UserPasswordController {
 			model.addAttribute("errorMessage", Messages.DEFAULT_ERROR_MESSAGE);
 			return "user/password/form";
 		}
+	}
+
+	/**
+	 * Present a form for a logged-in user to change their own password.
+	 *
+	 * @param principal
+	 *            the logged-in user
+	 * @param model
+	 *            object holding view data
+	 * @return password form template
+	 */
+	@PreAuthorize(MethodSecurityExpressions.LOGGED_IN)
+	@GetMapping("user/password/update")
+	public String updatePassword(@AuthenticationPrincipal AuthenticationUserDetails principal, ModelMap model) {
+		model.addAttribute("formTitle", Messages.TITLE_CHANGE_PASSWORD);
+		model.addAttribute("formRoute", UPDATE_PASSWORD_ROUTE);
+
+		final User user = findUserIfPasswordChangeAllowed(principal);
+		if (user == null) {
+			model.addAttribute("errorMessage", CANNOT_CHANGE_PASSWORD_MESSAGE);
+		} else {
+			model.addAttribute("user", user);
+		}
+
+		return "user/password/form";
+	}
+
+	/**
+	 * Persist a password change made by a logged-in user. The user's current session is kept, and their other
+	 * sessions are ended.
+	 *
+	 * @param principal
+	 *            the logged-in user
+	 * @param currentPassword
+	 *            The user's current password
+	 * @param newPassword
+	 *            The user's new password
+	 * @param confirmPassword
+	 *            Confirming the user's new password
+	 * @param redirectAttributes
+	 *            Used to hold attributes for a redirect.
+	 * @param request
+	 *            The {@link HttpServletRequest}
+	 * @param model
+	 *            Object holding view data
+	 * @return Redirects to the password form with a confirmation message
+	 */
+	@PreAuthorize(MethodSecurityExpressions.LOGGED_IN)
+	@PostMapping("user/password/update")
+	public String updatePassword(@AuthenticationPrincipal AuthenticationUserDetails principal,
+			@ModelAttribute("currentPassword") String currentPassword,
+			@ModelAttribute("newPassword") String newPassword,
+			@ModelAttribute("confirmPassword") String confirmPassword, RedirectAttributes redirectAttributes,
+			HttpServletRequest request, ModelMap model) {
+		model.addAttribute("formTitle", Messages.TITLE_CHANGE_PASSWORD);
+		model.addAttribute("formRoute", UPDATE_PASSWORD_ROUTE);
+
+		final User user = findUserIfPasswordChangeAllowed(principal);
+		if (user == null) {
+			model.addAttribute("errorMessage", CANNOT_CHANGE_PASSWORD_MESSAGE);
+			return "user/password/form";
+		}
+		model.addAttribute("user", user);
+
+		try {
+			ImmutablePair<User, List<String>> result = userService.changeOwnPassword(user, currentPassword,
+					newPassword, confirmPassword, request.getSession().getId());
+
+			if (result.right.isEmpty()) {
+				redirectAttributes.addFlashAttribute("successMessage", PASSWORD_UPDATED_MESSAGE);
+				model.clear();
+				return "redirect:/";
+			} else {
+				addPasswordValidationErrors(model, result.right);
+				return "user/password/form";
+			}
+		} catch (UserManagementException ex) {
+			log.info("Exception while updating password", ex);
+			model.addAttribute("errorMessage", ex.getMessage());
+			return "user/password/form";
+		} catch (RuntimeException ex) {
+			log.error("Unexpected runtime exception when " + user.getUsername() + " tried to update their password",
+					ex);
+			model.addAttribute("errorMessage", Messages.DEFAULT_ERROR_MESSAGE);
+			return "user/password/form";
+		}
+	}
+
+	/**
+	 * Finds the logged-in user's account if they are allowed to change its password.
+	 *
+	 * @param principal
+	 *            the logged-in user, or null if the principal is not table-based (e.g. SAML)
+	 * @return the user, or null if the password cannot be changed
+	 */
+	private User findUserIfPasswordChangeAllowed(AuthenticationUserDetails principal) {
+		if (principal == null) {
+			return null;
+		}
+		final User user = userService.find(principal.getUserId());
+		return user != null && userService.canResetPassword(user) ? user : null;
+	}
+
+	private void addPasswordValidationErrors(ModelMap model, List<String> errors) {
+		model.addAttribute("errorMessages", errors);
+		model.addAttribute("currentPasswordIncorrect", errors.contains(Messages.CURRENT_PASSWORD_INCORRECT));
+		model.addAttribute("passwordValidationError", true);
 	}
 
 	/**
@@ -373,10 +492,7 @@ public class UserPasswordController {
 
 		String newPassword = generator.generatePassword();
 
-		userService.setEncodedPassword(user, newPassword);
-		// set to the epoch date to ensure credentials are expired
-		user.setCredentialsExpirationDate(new Date(0L));
-		userService.save(user);
+		userService.setTemporaryPassword(user, newPassword);
 
 		redirectAttributes.addFlashAttribute("generatedPassword", newPassword);
 

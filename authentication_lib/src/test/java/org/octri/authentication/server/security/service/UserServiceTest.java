@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -31,6 +32,8 @@ import org.octri.authentication.server.security.exception.InvalidPasswordExcepti
 import org.octri.authentication.server.security.exception.UserManagementException;
 import org.octri.authentication.server.security.password.Messages;
 import org.octri.authentication.server.security.repository.UserRepository;
+import org.octri.authentication.server.security.PasswordChangedEvent;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.ldap.core.DirContextOperations;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.ldap.search.FilterBasedLdapUserSearch;
@@ -56,6 +59,9 @@ public class UserServiceTest {
 	private PasswordResetToken passwordResetToken;
 
 	@Mock
+	private ApplicationEventPublisher eventPublisher;
+
+	@Mock
 	private DirContextOperations ldapUser;
 
 	@Mock
@@ -73,7 +79,7 @@ public class UserServiceTest {
 	@BeforeEach
 	public void beforeEach() throws UserManagementException {
 		userService = new UserService(authenticationProperties, userRepository, Optional.of(passwordEncoder),
-				passwordResetTokenService);
+				passwordResetTokenService, eventPublisher);
 
 		user = new User();
 		user.setUsername(USERNAME);
@@ -198,6 +204,61 @@ public class UserServiceTest {
 		assertFalse(saved.getCredentialsExpired(), "Credentials expired flag should be false");
 		assertTrue(saved.getCredentialsExpirationDate().after(now), "New expiration date is in the future");
 		assertTrue(saved.getConsecutiveLoginFailures() == 0, "Consecutive login failures should be 0");
+	}
+
+	@Test
+	public void testPasswordChangePublishesEvent() throws UserManagementException {
+		when(userService.save(user)).thenReturn(user);
+		userService.changePassword(user, CURRENT_PASSWORD, VALID_PASSWORD, VALID_PASSWORD);
+		verify(eventPublisher).publishEvent(new PasswordChangedEvent(user, PasswordChangedEvent.Reason.CHANGED));
+	}
+
+	@Test
+	public void testOwnPasswordChangePublishesEventPreservingSession() throws UserManagementException {
+		when(userService.save(user)).thenReturn(user);
+		ImmutablePair<User, List<String>> result = userService.changeOwnPassword(user, CURRENT_PASSWORD,
+				VALID_PASSWORD, VALID_PASSWORD, "current-session");
+		assertTrue(result.right.isEmpty(), "Password change should succeed");
+		assertTrue(passwordEncoder.matches(VALID_PASSWORD, result.left.getPassword()),
+				"newPassword set correctly on User");
+		verify(eventPublisher).publishEvent(
+				new PasswordChangedEvent(user, PasswordChangedEvent.Reason.CHANGED, "current-session"));
+	}
+
+	@Test
+	public void testInvalidOwnPasswordChangeDoesNotPublishEvent() throws UserManagementException {
+		userService.changeOwnPassword(user, "not_current_password", VALID_PASSWORD, VALID_PASSWORD,
+				"current-session");
+		verify(eventPublisher, never()).publishEvent(any(Object.class));
+	}
+
+	@Test
+	public void testInvalidPasswordChangeDoesNotPublishEvent() throws UserManagementException {
+		userService.changePassword(user, "not_current_password", VALID_PASSWORD, VALID_PASSWORD);
+		verify(eventPublisher, never()).publishEvent(any(Object.class));
+	}
+
+	@Test
+	public void testPasswordResetPublishesEvent() throws UserManagementException {
+		PasswordResetToken token = new PasswordResetToken();
+		token.setUser(user);
+		when(passwordResetTokenService.findByToken(any(String.class))).thenReturn(token);
+		when(userService.save(user)).thenReturn(user);
+
+		userService.resetPassword(VALID_PASSWORD, VALID_PASSWORD, TOKEN);
+		verify(eventPublisher).publishEvent(new PasswordChangedEvent(user, PasswordChangedEvent.Reason.RESET));
+	}
+
+	@Test
+	public void testSetTemporaryPasswordExpiresCredentialsAndPublishesEvent() throws UserManagementException {
+		when(userService.save(user)).thenReturn(user);
+
+		User saved = userService.setTemporaryPassword(user, VALID_PASSWORD);
+
+		assertTrue(passwordEncoder.matches(VALID_PASSWORD, saved.getPassword()), "Temporary password should be set");
+		assertTrue(saved.getCredentialsExpired(), "Credentials should be expired");
+		verify(eventPublisher)
+				.publishEvent(new PasswordChangedEvent(user, PasswordChangedEvent.Reason.ADMIN_GENERATED));
 	}
 
 	@Test

@@ -1,5 +1,60 @@
 # Upgrading
 
+## Upgrading to the next release
+
+### Sessions End When Passwords Change
+
+When a user's password is changed, reset, or replaced with an administrator-generated temporary password, all of the user's sessions are now ended. On their next request, browser users are redirected to `octri.authentication.routes.session-expired-url` (default `/login?expired`), and requests that accept JSON receive a 401 Unauthorized status.
+
+By default sessions are tracked in memory, which only works for applications that run a single replica.
+
+If your application uses the library's default security filter chain, no changes are required. If your application provides its own `SecurityFilterChain`, call `DefaultSecurityConfigurer.configureSessionManagementWithDefaults(http)` when building it. Otherwise, sessions are not ended when passwords change.
+
+```java
+securityConfigurer.configureSessionManagementWithDefaults(http);
+```
+
+If your application provides its own login template, check for the `sessionExpired` model attribute to tell users why they were signed out.
+
+Finally, if your application constructs `UserService` directly, for example in tests, pass an `ApplicationEventPublisher` as the new final constructor argument. This is technically a breaking change, but it should not impact any applications currently using the library.
+
+### User-Initiated Password Changes
+
+Previously it was only possible for a user to change their own password when the password expired. With this release, the `UserPasswordController` has been updated to enable table-based users to change their password as desired. To integrate this feature into your application, show a link to `{{req.contextPath}}/user/password/update` to authenticated table-based users, for example in the page's navbar. The [`navbar.mustache`](./authentication_ui_bootstrap5/src/main/resources/mustache-templates/authlib_fragments/navbar.mustache) template fragment has an example implementation using a Bootstrap dropdown.
+
+```html
+			<ul class="navbar-nav">
+				{{#isLoggedIn}}
+				<li class="nav-item dropdown">
+					<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="fa-solid fa-user"></span> {{username}}</a>
+					<ul class="dropdown-menu dropdown-menu-end">
+						{{#canChangePassword}}
+						<li><a class="dropdown-item" href="{{req.contextPath}}/user/password/update">Change Password</a></li>
+						{{/canChangePassword}}
+						<li>
+							<form action="{{req.contextPath}}/logout" method="POST">
+								{{>authlib_fragments/forms/csrf_input}}
+								<button class="btn btn-link dropdown-item" type="submit"><span class="fa-solid fa-power-off"></span> Log Out</button>
+							</form>
+						</li>
+					</ul>
+				</li>
+				{{/isLoggedIn}}
+				{{^isLoggedIn}}
+				<li class="nav-item">
+					<a class="nav-link" href="{{req.contextPath}}/login"><span class="fa-solid fa-power-off"></span> Log In</a>
+				</li>
+				{{/isLoggedIn}}
+			</ul>
+```
+
+The `canChangePassword` flag is a new page model property exposed by the library's [`TemplateAdvice`](./authentication_lib/src/main/java/org/octri/authentication/server/controller/TemplateAdvice.java).
+
+### Expired Password Route Renamed
+
+The route where users change an expired password has been renamed from `/user/password/change` to `/user/password/expired`. This is technically a breaking change, but it should not impact any applications currently using the library.
+When upgrading, audit your application for links or redirects to `/user/password/change` and update them to `/user/password/expired`.
+
 ## Upgrading to 5.0.0
 
 Release 5.0.0 upgrades dependencies to Spring Boot 4, and Spring Security 7. This also updates minimum Java version to Java 21. To use this version, you must upgrade your application to at least Spring Boot 4.0 and Java 21 as well.

@@ -43,7 +43,12 @@
 
 					{{>authlib_fragments/forms/csrf_input}}
 					<button class="btn btn-primary mb-0" type="submit">Submit</button>
+					{{#isLoggedIn}}
+					<a href="{{req.contextPath}}/" class="btn btn-link">Cancel</a>
+					{{/isLoggedIn}}
+					{{^isLoggedIn}}
 					<a href="{{req.contextPath}}/login" class="btn btn-link">Cancel</a>
+					{{/isLoggedIn}}
 				</div>
 			</form>
 		</div>

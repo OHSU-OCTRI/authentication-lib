@@ -35,7 +35,7 @@ public class ApplicationAuthenticationFailureHandler extends AuditLoginAuthentic
 
 		if (exception instanceof CredentialsExpiredException) {
 			request.getSession().setAttribute("lastUsername", username);
-			redirectStrategy.sendRedirect(request, response, "/user/password/change");
+			redirectStrategy.sendRedirect(request, response, "/user/password/expired");
 		} else {
 			super.onAuthenticationFailure(request, response, exception);
 		}

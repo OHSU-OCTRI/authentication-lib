@@ -14,12 +14,15 @@ import org.octri.authentication.config.SamlAuthenticationConfiguration;
 import org.octri.authentication.config.SamlProperties;
 import org.octri.authentication.server.security.ApplicationAuthenticationFailureHandler;
 import org.octri.authentication.server.security.ApplicationAuthenticationSuccessHandler;
+import org.octri.authentication.server.security.ApplicationSessionExpiredStrategy;
 import org.octri.authentication.server.security.AuthenticationUserDetailsService;
+import org.octri.authentication.server.security.PasswordChangedSessionTerminator;
 import org.octri.authentication.server.security.SessionDestroyedListener;
 import org.octri.authentication.server.security.TableBasedAuthenticationProvider;
 import org.octri.authentication.server.security.entity.AuthenticationMethod;
 import org.octri.authentication.server.security.saml.SamlAuthenticationFailureHandler;
 import org.octri.authentication.server.security.saml.SamlAuthenticationSuccessHandler;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
@@ -34,6 +37,8 @@ import org.springframework.security.authentication.DefaultAuthenticationEventPub
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.session.SessionRegistry;
+import org.springframework.security.core.session.SessionRegistryImpl;
 import org.springframework.security.ldap.userdetails.LdapAuthoritiesPopulator;
 import org.springframework.security.ldap.userdetails.UserDetailsContextMapper;
 import org.springframework.security.saml2.provider.service.authentication.OpenSaml5AuthenticationProvider;
@@ -43,6 +48,7 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.security.web.session.HttpSessionEventPublisher;
+import org.springframework.security.web.session.SessionInformationExpiredStrategy;
 
 /**
  * Provides default security configuration to consuming applications.
@@ -115,6 +121,15 @@ public class DefaultSecurityConfigurer {
 	@Autowired(required = false)
 	private Saml2LogoutRequestResolver saml2LogoutRequestResolver;
 
+	// Session management beans. Defined in this class, so they are looked up lazily to avoid a circular
+	// reference.
+
+	@Autowired
+	private ObjectProvider<SessionRegistry> sessionRegistryProvider;
+
+	@Autowired
+	private ObjectProvider<SessionInformationExpiredStrategy> sessionExpiredStrategyProvider;
+
 	/**
 	 * Provides a default security filter chain bean if the application does not provide a custom one. The behavior of
 	 * the default filter chain is configured by other public methods in this class.
@@ -141,6 +156,7 @@ public class DefaultSecurityConfigurer {
 		configureContentSecurityPolicy(http);
 		configureFormLoginWithDefaults(http);
 		configureLogoutWithDefaults(http);
+		configureSessionManagementWithDefaults(http);
 		configureRouteSecurityWithDefaults(http);
 
 		configureSamlWithDefaults(http, authManager);
@@ -159,6 +175,33 @@ public class DefaultSecurityConfigurer {
 	@ConditionalOnMissingBean
 	public HttpSessionEventPublisher defaultHttpSessionEventPublisher() {
 		return new HttpSessionEventPublisher();
+	}
+
+	/**
+	 * Provides a default {@link SessionRegistry} bean if the application does not provide a custom one. The default
+	 * implementation stores sessions in memory, so it is only suitable for applications with a single replica.
+	 *
+	 * @see #configureSessionManagementWithDefaults
+	 * @see PasswordChangedSessionTerminator
+	 * @return the default session registry
+	 */
+	@Bean
+	@ConditionalOnMissingBean
+	public SessionRegistry defaultSessionRegistry() {
+		return new SessionRegistryImpl();
+	}
+
+	/**
+	 * Provides a default {@link SessionInformationExpiredStrategy} bean if the application does not provide a custom
+	 * one.
+	 *
+	 * @see AuthenticationRouteProperties#getSessionExpiredUrl
+	 * @return the default session expired strategy
+	 */
+	@Bean
+	@ConditionalOnMissingBean
+	public SessionInformationExpiredStrategy defaultSessionExpiredStrategy() {
+		return new ApplicationSessionExpiredStrategy(routes.getSessionExpiredUrl());
 	}
 
 	/**
@@ -361,6 +404,23 @@ public class DefaultSecurityConfigurer {
 				.permitAll()
 				.logoutRequestMatcher(PathPatternRequestMatcher.withDefaults().matcher(routes.getLogoutUrl()))
 				.logoutSuccessUrl(routes.getLogoutSuccessUrl()));
+	}
+
+	/**
+	 * Configures default session management. Ensures that existing sessions are terminated when user passwords are
+	 * changed.
+	 *
+	 * @param http
+	 *            HttpSecurity builder
+	 * @throws Exception
+	 *             if an error occurs when configuring session management
+	 * @see PasswordChangedSessionTerminator
+	 */
+	public void configureSessionManagementWithDefaults(HttpSecurity http) throws Exception {
+		http.sessionManagement(sessionManagement -> sessionManagement
+				.maximumSessions(-1)
+				.sessionRegistry(sessionRegistryProvider.getObject())
+				.expiredSessionStrategy(sessionExpiredStrategyProvider.getObject()));
 	}
 
 	/**
