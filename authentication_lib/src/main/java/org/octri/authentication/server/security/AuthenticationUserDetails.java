@@ -24,6 +24,11 @@ public class AuthenticationUserDetails extends User {
 	private long userId;
 
 	/**
+	 * Whether the user authenticates against the user table
+	 */
+	private boolean tableBasedUser;
+
+	/**
 	 * Constructor
 	 * 
 	 * @param user
@@ -37,6 +42,16 @@ public class AuthenticationUserDetails extends User {
 				user.isEnabled(), !user.getAccountExpired(), !user.getCredentialsExpired(), !user.getAccountLocked(),
 				authorities);
 		this.userId = user.getId();
+		this.tableBasedUser = user.isTableBasedUser();
+	}
+
+	/**
+	 * Gets whether the user authenticates against the user table, as of when they logged in.
+	 *
+	 * @return true if the user is a table-based user
+	 */
+	public boolean isTableBasedUser() {
+		return tableBasedUser;
 	}
 
 	/**

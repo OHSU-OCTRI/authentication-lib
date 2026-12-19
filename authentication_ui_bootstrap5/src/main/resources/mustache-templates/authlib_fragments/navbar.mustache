@@ -20,11 +20,19 @@
 			</ul>
 			<ul class="navbar-nav">
 				{{#isLoggedIn}}
-				<li class="nav-item">
-					<form action="{{req.contextPath}}/logout" method="POST">
-						{{>authlib_fragments/forms/csrf_input}}
-						<button class="btn btn-link nav-link" type="submit"><span class="fa-solid fa-power-off"></span> Log Out ({{username}})</button>
-					</form>
+				<li class="nav-item dropdown">
+					<a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false"><span class="fa-solid fa-user"></span> {{username}}</a>
+					<ul class="dropdown-menu dropdown-menu-end">
+						{{#canChangePassword}}
+						<li><a class="dropdown-item" href="{{req.contextPath}}/user/password/update">Change Password</a></li>
+						{{/canChangePassword}}
+						<li>
+							<form action="{{req.contextPath}}/logout" method="POST">
+								{{>authlib_fragments/forms/csrf_input}}
+								<button class="btn btn-link dropdown-item" type="submit"><span class="fa-solid fa-power-off"></span> Log Out</button>
+							</form>
+						</li>
+					</ul>
 				</li>
 				{{/isLoggedIn}}
 				{{^isLoggedIn}}

@@ -38,6 +38,7 @@ The properties below are used to configure default routing behavior. If you need
 | octri.authentication.routes.login-failure-redirect-url | OCTRI_AUTHENTICATION_ROUTES_LOGINFAILUREREDIRECTURL | string | `/login?error` | Path that the application redirects to after login failure |
 | octri.authentication.routes.logout-url | OCTRI_AUTHENTICATION_ROUTES_LOGOUTURL | string | `/logout` | Path of the logout page |
 | octri.authentication.routes.logout-success-url | OCTRI_AUTHENTICATION_ROUTES_LOGOUTSUCCESSURL | string | `/login` | Path that the application redirects to after logout |
+| octri.authentication.routes.session-expired-url | OCTRI_AUTHENTICATION_ROUTES_SESSIONEXPIREDURL | string | `/login?expired` | Path that the application redirects to when a request uses a session that was ended because the user's password changed. Requests that accept JSON receive a 401 status instead. |
 | octri.authentication.routes.custom-public-routes | OCTRI_AUTHENTICATION_ROUTES_CUSTOMPUBLICROUTES | list of string | `[]` | List of custom routes that do not require authentication. See also [`AuthenticationRouteProperties.DEFAULT_PUBLIC_ROUTES`](../authentication_lib/src/main/java/org/octri/authentication/config/AuthenticationRouteProperties.java). |
 
 ## Content Security Policy

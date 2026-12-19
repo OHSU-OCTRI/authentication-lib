@@ -36,6 +36,11 @@ public class MethodSecurityExpressions {
 	public static final String ANONYMOUS = "isAnonymous()";
 
 	/**
+	 * User must be logged in. Spring's isAuthenticated() alone is also true for anonymous users.
+	 */
+	public static final String LOGGED_IN = "isAuthenticated() and !isAnonymous()";
+
+	/**
 	 * Requires ADMIN or SUPER role.
 	 */
 	public static final String ADMIN_OR_SUPER = ADMIN + " or " + SUPER;

@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- End all of a user's sessions when their password is changed, reset, or replaced with an administrator-generated temporary password (AUTHLIB-183)
+- `octri.authentication.routes.session-expired-url` property controlling where users are redirected after their session is ended (AUTHLIB-183)
+- Logged-in table-based users can change their own password at `/user/password/update`, linked from the navbar. Their current session is kept and their other sessions are ended (AUTHLIB-183)
+- `MethodSecurityExpressions.LOGGED_IN` expression (AUTHLIB-183)
+
+### Changed
+
+- **Breaking**: `UserService` constructor requires an `ApplicationEventPublisher`. See [UPGRADING.md](./UPGRADING.md) for details. (AUTHLIB-183)
+- **Breaking**: Rename route to change expired table-based passwords from `/user/password/change` to `/user/password/expired` for clarity. See [UPGRADING.md](./UPGRADING.md) for details. (AUTHLIB-182)
+
 ## [5.0.1] - 2026-12-15
 
 ### Changed

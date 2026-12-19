@@ -59,6 +59,12 @@ public class AuthenticationRouteProperties {
 	private String logoutSuccessUrl = "/login";
 
 	/**
+	 * The route that the user will be sent to if their session was ended, e.g. because their password changed.
+	 * Defaults to "/login?expired".
+	 */
+	private String sessionExpiredUrl = "/login?expired";
+
+	/**
 	 * Application routes that do not require authentication. Defaults to an empty array.
 	 *
 	 * @see DEFAULT_PUBLIC_ROUTES
@@ -159,6 +165,25 @@ public class AuthenticationRouteProperties {
 	 */
 	public void setLogoutSuccessUrl(String logoutSuccessUrl) {
 		this.logoutSuccessUrl = logoutSuccessUrl;
+	}
+
+	/**
+	 * Gets the configured {@link #sessionExpiredUrl}.
+	 *
+	 * @return the configured session expired URL
+	 */
+	public String getSessionExpiredUrl() {
+		return sessionExpiredUrl;
+	}
+
+	/**
+	 * Sets the URL the user will be sent to if their session was ended.
+	 *
+	 * @param sessionExpiredUrl
+	 *            session expired URL path
+	 */
+	public void setSessionExpiredUrl(String sessionExpiredUrl) {
+		this.sessionExpiredUrl = sessionExpiredUrl;
 	}
 
 	/**

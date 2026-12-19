@@ -31,6 +31,8 @@ public class FormAuthenticationController {
 	 *            present if the form is being rendered after a password reset
 	 * @param error
 	 *            present if the form is being rendered after an unsuccessful login
+	 * @param expired
+	 *            present if the form is being rendered after the user's session was ended
 	 * @param request
 	 *            servlet request
 	 * @return the login form
@@ -38,11 +40,13 @@ public class FormAuthenticationController {
 	@GetMapping("login")
 	public String login(Model model, @ModelAttribute("passwordChanged") String passwordChanged,
 			@ModelAttribute("passwordReset") String passwordReset,
-			@RequestParam(required = false, name = "error") String error, HttpServletRequest request) {
+			@RequestParam(required = false, name = "error") String error,
+			@RequestParam(required = false, name = "expired") String expired, HttpServletRequest request) {
 		model.addAttribute("passwordChanged", Boolean.valueOf(passwordChanged));
 		model.addAttribute("passwordReset", Boolean.valueOf(passwordReset));
 		model.addAttribute("tableBasedEnabled", tableBasedEnabled);
 		model.addAttribute("error", error);
+		model.addAttribute("sessionExpired", expired != null);
 		return "login";
 	}
 
